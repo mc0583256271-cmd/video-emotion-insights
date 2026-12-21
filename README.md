@@ -210,6 +210,14 @@ flowchart LR
 branch and redeploys automatically on every push. `requirements.txt` pins CPU-only PyTorch and
 `packages.txt` installs the system libraries OpenCV needs.
 
+### Deploy your own copy on Streamlit Community Cloud
+
+1. Fork this repository, then sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
+2. **Create app → Deploy a public app from GitHub**: pick the repository, branch `main`, main file
+   `app.py`.
+3. Under **Advanced settings**, choose **Python 3.11**, then **Deploy**. The first build takes a few
+   minutes (PyTorch); the first analysis downloads the model (~340 MB).
+
 ## License
 
 MIT – see [LICENSE](LICENSE). The model is Apache-2.0; MediaPipe is Apache-2.0.
