@@ -13,6 +13,7 @@ from unittest import mock
 
 import numpy as np
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from emotion_insights.face_detector import Box
@@ -36,6 +37,14 @@ class FakeDetector:
 
     def __exit__(self, *exc: object) -> None:
         return None
+
+
+@pytest.fixture(autouse=True)
+def clear_model_cache() -> Iterator[None]:
+    """The app caches the model with st.cache_resource, which outlives a single AppTest run."""
+    st.cache_resource.clear()
+    yield
+    st.cache_resource.clear()
 
 
 @pytest.fixture
