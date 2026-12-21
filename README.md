@@ -9,13 +9,14 @@
 ![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Transformers-ViT-FFD21E)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.60-FF4B4B?logo=streamlit&logoColor=white)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://video-emotion-insights.streamlit.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Detects the faces in a video or image, classifies each face's facial expression, and turns the
 results into insights: a per-person emotion timeline, dominant emotions, sharp emotion changes and an
 annotated output video.**
 
-🔗 **Live demo:** _coming soon (Streamlit Community Cloud)_
+🔗 **Live demo:** [video-emotion-insights.streamlit.app](https://video-emotion-insights.streamlit.app/)
 
 ![App screenshot: video analysis](docs/app_video.png)
 
