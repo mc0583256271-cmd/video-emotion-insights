@@ -81,7 +81,15 @@ def sidebar() -> dict[str, Any]:
 
 def run_analysis(settings: dict[str, Any]) -> None:
     """Run the pipeline on the selected file and keep the result in the session."""
-    classifier = load_classifier()
+    try:
+        classifier = load_classifier()
+    except OSError as error:  # network failure, blocked download, missing cache…
+        st.error(
+            f"Could not load the emotion model `{DEFAULT_MODEL_ID}` from the Hugging Face Hub. "
+            "Check the internet connection (or a pre-downloaded model cache) and try again."
+        )
+        st.caption(f"Details: {type(error).__name__}: {str(error)[:300]}")
+        return
     progress = st.progress(0.0, text="Analyzing frames…")
     config = AnalysisConfig(sample_fps=settings["fps"])
     try:

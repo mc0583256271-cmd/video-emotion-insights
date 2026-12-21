@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # commits the refreshed screenshots to docs/
 
 jobs:
   capture:
@@ -41,3 +41,11 @@ jobs:
         with:
           name: screenshots
           path: docs/*.png
+      - name: Commit screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/*.png
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update app screenshots"
+          git push

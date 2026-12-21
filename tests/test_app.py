@@ -109,3 +109,14 @@ def test_streamlit_health_endpoint() -> None:
     finally:
         process.terminate()
         process.wait(timeout=10)
+
+
+def test_model_download_failure_shows_error() -> None:
+    with mock.patch(
+        "emotion_insights.emotion_classifier.HFEmotionClassifier.from_pretrained",
+        side_effect=OSError("network unreachable"),
+    ):
+        at = AppTest.from_file(APP, default_timeout=60).run()
+        at.button[0].click().run()
+    assert not at.exception
+    assert "Could not load the emotion model" in at.error[0].value

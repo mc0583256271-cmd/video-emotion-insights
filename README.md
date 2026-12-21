@@ -17,7 +17,14 @@ annotated output video.**
 
 🔗 **Live demo:** _coming soon (Streamlit Community Cloud)_
 
-![App screenshot](docs/app_video.png)
+![App screenshot: video analysis](docs/app_video.png)
+
+<details>
+<summary>Image analysis screenshot</summary>
+
+![App screenshot: image analysis](docs/app_image.png)
+
+</details>
 
 ## What it does
 
@@ -96,8 +103,12 @@ lightweight fakes and no model download.
   tilted faces and very small faces reduce both detection and classification quality.
 * **Tracking is simple.** IDs can swap when people cross paths or leave and re-enter the frame;
   there is no re-identification.
-* **Samples are synthetic.** The demo files in `samples/` are drawn programmatically
-  (`scripts/make_samples.py`) – no real people – so the model's output on them is only illustrative.
+* **Samples are synthetic – and show the domain gap.** The demo files in `samples/` are drawn
+  programmatically (`scripts/make_samples.py`), with no real people. On these flat cartoon faces the
+  model leans heavily toward `sad` (e.g. the neutral and surprised faces in `faces.jpg` are both read
+  as `sad`), although it does pick up the smile in `demo.mp4` (a *sad → happy* notable moment at
+  3.5 s). This is a concrete example of a model trained on real photos failing to generalize to a
+  different image domain. Try it with your own real-world videos for representative results.
 
 ## Run locally
 
