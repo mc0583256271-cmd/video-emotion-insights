@@ -129,3 +129,34 @@ def test_invalid_input_raises_media_error(tmp_path: Path, name: str, content: by
     analyzer = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["happy"]))
     with pytest.raises(MediaError):
         analyzer.analyze_file(path)
+
+
+def test_analyze_bytes_video_keeps_nothing_on_disk(sample_video: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
+    (tmp_path / "tmp").mkdir()
+    analyzer = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["happy"]))
+    result = analyzer.analyze_bytes(sample_video.read_bytes(), "upload.MP4")
+    assert result.annotated_mime == "video/mp4"
+    assert result.annotated_bytes is not None
+    assert result.annotated_bytes[4:8] == b"ftyp"  # MP4 container
+    assert result.annotated_video is None
+    assert list((tmp_path / "tmp").iterdir()) == []  # temp files deleted
+
+
+def test_analyze_bytes_image() -> None:
+    image = np.zeros((80, 80, 3), dtype=np.uint8)
+    cv2.rectangle(image, (10, 10), (50, 50), (255, 255, 255), -1)
+    analyzer = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["fear"]))
+    result = analyzer.analyze_bytes(video_io.encode_image(image, ".jpg"), "photo.jpg")
+    assert result.annotated_mime == "image/png"
+    assert result.annotated_bytes is not None
+    assert result.annotated_bytes.startswith(b"\x89PNG")
+    assert result.detections["emotion"].tolist() == ["fear"]
+
+
+def test_analyze_bytes_rejects_unsupported_type() -> None:
+    analyzer = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["fear"]))
+    with pytest.raises(MediaError):
+        analyzer.analyze_bytes(b"%PDF", "doc.pdf")

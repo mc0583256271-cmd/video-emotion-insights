@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -19,6 +20,8 @@ from emotion_insights.video_io import (
     Frame,
     MediaKind,
     VideoWriter,
+    decode_image,
+    encode_image,
     frame_limit,
     iter_video_frames,
     media_kind,
@@ -64,6 +67,8 @@ class AnalysisResult:
     thumbnails: dict[int, Frame] = field(default_factory=dict)
     annotated_image: Frame | None = None
     annotated_video: Path | None = None
+    annotated_bytes: bytes | None = None
+    annotated_mime: str | None = None
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -95,6 +100,30 @@ class EmotionAnalyzer:
             return self.analyze_image(read_image(path))
         output = Path(output_dir) / f"{path.stem}_annotated.mp4" if output_dir else None
         return self.analyze_video(path, output, progress)
+
+    def analyze_bytes(
+        self, data: bytes, filename: str, progress: ProgressCallback | None = None
+    ) -> AnalysisResult:
+        """Analyze uploaded file bytes without keeping anything on disk.
+
+        Videos are written to a private temporary directory that is deleted before returning; the
+        annotated output is returned in memory (``annotated_bytes``: MP4 for videos, PNG for images).
+        """
+        if media_kind(filename) == "image":
+            result = self.analyze_image(decode_image(data))
+            assert result.annotated_image is not None
+            result.annotated_bytes, result.annotated_mime = encode_image(result.annotated_image), "image/png"
+            return result
+        suffix = Path(filename).suffix.lower()
+        with tempfile.TemporaryDirectory(prefix="emotion-insights-") as workdir:
+            source = Path(workdir) / f"input{suffix}"
+            source.write_bytes(data)
+            result = self.analyze_video(source, Path(workdir) / "annotated.mp4", progress)
+            if result.annotated_video is not None:
+                result.annotated_bytes = result.annotated_video.read_bytes()
+                result.annotated_mime = "video/mp4"
+            result.annotated_video = None  # the temporary file is deleted with the directory
+        return result
 
     def analyze_image(self, image: Frame) -> AnalysisResult:
         """Detect and classify every face in a single BGR image."""
