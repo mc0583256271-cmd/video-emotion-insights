@@ -165,6 +165,13 @@ def sample_frame_indices(
     return indices
 
 
+def frame_limit(info: VideoInfo, max_seconds: float | None) -> int:
+    """Number of frames to read when the analyzed duration is capped at ``max_seconds``."""
+    if max_seconds is None:
+        return info.frame_count
+    return min(info.frame_count, max(1, int(round(max_seconds * info.fps))))
+
+
 def iter_video_frames(
     path: str | Path,
     sample_fps: float,
@@ -178,11 +185,11 @@ def iter_video_frames(
     """
     info = probe_video(path)
     selected = set(sample_frame_indices(info.frame_count, info.fps, sample_fps, max_seconds))
-    last = max(selected) if selected else -1
+    limit = frame_limit(info, max_seconds)
     capture = cv2.VideoCapture(str(path))
     try:
         index = 0
-        while index <= last:
+        while index < limit:
             ok, frame = capture.read()
             if not ok:
                 break

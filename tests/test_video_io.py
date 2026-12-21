@@ -64,6 +64,7 @@ def test_iter_video_frames_marks_sampled_frames(sample_video: Path) -> None:
     frames = list(video_io.iter_video_frames(sample_video, sample_fps=2))
     analyzed = [f.index for f in frames if f.analyze]
     assert analyzed == [0, 5, 10, 15, 20, 25]
+    assert len(frames) == 30
     assert frames[5].timestamp == pytest.approx(0.5)
     assert frames[0].image.shape == (120, 160, 3)
 
@@ -71,6 +72,7 @@ def test_iter_video_frames_marks_sampled_frames(sample_video: Path) -> None:
 def test_iter_video_frames_caps_duration_and_resizes(sample_video: Path) -> None:
     frames = list(video_io.iter_video_frames(sample_video, sample_fps=2, max_seconds=1, max_side=80))
     assert [f.index for f in frames if f.analyze] == [0, 5]
+    assert len(frames) == 10  # every frame of the first second is yielded
     assert max(frames[0].image.shape[:2]) == 80
 
 
