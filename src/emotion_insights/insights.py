@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -60,7 +60,7 @@ def dominant_emotions(df: pd.DataFrame) -> pd.DataFrame:
         mean_probs = {e: face.get(f"{PROB_PREFIX}{e}", pd.Series([0.0])).mean() for e in tied}
         dominant = max(tied, key=lambda e: (mean_probs[e], e))
         rows.append({
-            "face_id": int(face_id),  # type: ignore[call-overload]
+            "face_id": int(cast(int, face_id)),
             "dominant_emotion": str(dominant),
             "share": round(float(counts[dominant]) / len(face) * 100, 1),
             "detections": len(face),
@@ -78,8 +78,8 @@ def detect_change_points(
 
     For each face, consecutive analyzed frames are compared. A moment is reported when the top
     emotion differs *and* the total-variation distance ``0.5 * sum(|p - q|)`` between the two
-    probability vectors is at least ``threshold``. ``smoothing`` > 1 applies a rolling mean over that
-    many frames first, which suppresses single-frame flicker.
+    probability vectors is at least ``threshold``. ``smoothing`` > 1 first applies a rolling mean
+    over that many frames, which suppresses single-frame flicker.
     """
     prob_cols = probability_columns(df)
     if df.empty or not prob_cols:
@@ -97,7 +97,7 @@ def detect_change_points(
                 row = face.iloc[i]
                 moments.append(
                     NotableMoment(
-                        face_id=int(face_id),  # type: ignore[call-overload]
+                        face_id=int(cast(int, face_id)),
                         timestamp=float(row["timestamp"]),
                         frame_index=int(row["frame_index"]),
                         row_index=int(face.index[i]),

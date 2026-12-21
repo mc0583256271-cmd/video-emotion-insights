@@ -45,7 +45,12 @@ def tiny_classifier() -> HFEmotionClassifier:
 
     config = AutoConfig.from_pretrained(CONFIG_DIR)
     config.update(
-        {"hidden_size": 32, "num_hidden_layers": 1, "num_attention_heads": 2, "intermediate_size": 64}
+        {
+            "hidden_size": 32,
+            "num_hidden_layers": 1,
+            "num_attention_heads": 2,
+            "intermediate_size": 64,
+        }
     )
     model = AutoModelForImageClassification.from_config(config)
     processor = AutoImageProcessor.from_pretrained(CONFIG_DIR)
@@ -58,7 +63,9 @@ def test_labels_come_from_model_config(tiny_classifier: HFEmotionClassifier) -> 
 
 def test_predict_batches_and_returns_distributions(tiny_classifier: HFEmotionClassifier) -> None:
     rng = np.random.default_rng(0)
-    crops = [rng.integers(0, 255, (h, w, 3), dtype=np.uint8) for h, w in [(40, 30), (64, 64), (90, 70)]]
+    crops = [
+        rng.integers(0, 255, (h, w, 3), dtype=np.uint8) for h, w in [(40, 30), (64, 64), (90, 70)]
+    ]
     preds = tiny_classifier.predict(crops)  # 3 crops with batch_size=2 -> two batches
     assert len(preds) == 3
     for pred in preds:

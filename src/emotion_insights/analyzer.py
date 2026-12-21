@@ -1,4 +1,4 @@
-"""The analysis pipeline: frames -> face detection -> tracking -> emotion classification -> results."""
+"""The analysis pipeline: frames -> face detection -> tracking -> emotion classification."""
 
 from __future__ import annotations
 
@@ -107,12 +107,16 @@ class EmotionAnalyzer:
         """Analyze uploaded file bytes without keeping anything on disk.
 
         Videos are written to a private temporary directory that is deleted before returning; the
-        annotated output is returned in memory (``annotated_bytes``: MP4 for videos, PNG for images).
+        annotated output is returned in memory as ``annotated_bytes`` (MP4 for videos, PNG for
+        images).
         """
         if media_kind(filename) == "image":
             result = self.analyze_image(decode_image(data))
             assert result.annotated_image is not None
-            result.annotated_bytes, result.annotated_mime = encode_image(result.annotated_image), "image/png"
+            result.annotated_bytes, result.annotated_mime = (
+                encode_image(result.annotated_image),
+                "image/png",
+            )
             return result
         suffix = Path(filename).suffix.lower()
         with tempfile.TemporaryDirectory(prefix="emotion-insights-") as workdir:
@@ -156,7 +160,9 @@ class EmotionAnalyzer:
         try:
             for frame in iter_video_frames(path, cfg.sample_fps, cfg.max_seconds, cfg.max_side):
                 if frame.analyze:
-                    annotations = self._process_frame(frame.image, frame.index, frame.timestamp, state)
+                    annotations = self._process_frame(
+                        frame.image, frame.index, frame.timestamp, state
+                    )
                     analyzed += 1
                 if output_path is not None:
                     if writer is None:
@@ -171,7 +177,8 @@ class EmotionAnalyzer:
         duration = min(info.duration, cfg.max_seconds)
         result = self._build_result("video", state, analyzed, info.frame_count, duration, start)
         result.fps, result.truncated = info.fps, truncated
-        result.annotated_video = Path(output_path) if writer is not None else None
+        if writer is not None and output_path is not None:
+            result.annotated_video = Path(output_path)
         if truncated:
             result.warnings.insert(
                 0,

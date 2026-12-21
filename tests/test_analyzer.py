@@ -69,7 +69,9 @@ def test_image_pipeline(sample_image: np.ndarray) -> None:
     image = np.zeros((120, 160, 3), dtype=np.uint8)
     cv2.rectangle(image, (20, 20), (60, 70), (255, 255, 255), -1)
     cv2.rectangle(image, (100, 30), (140, 80), (255, 255, 255), -1)
-    result = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["surprise"])).analyze_image(image)
+    result = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["surprise"])).analyze_image(
+        image
+    )
     assert result.media_type == "image"
     assert result.face_count == 2
     assert result.detections["emotion"].tolist() == ["surprise", "surprise"]
@@ -90,7 +92,9 @@ def test_no_faces_found(sample_image: np.ndarray) -> None:
 def test_small_faces_are_skipped(sample_video: Path) -> None:
     detector = BrightBlobDetector(extra_boxes=[Box(0, 0, 8, 8)])
     config = AnalysisConfig(min_face_size=24)
-    result = EmotionAnalyzer(detector, ScriptedClassifier(["happy"]), config).analyze_video(sample_video)
+    result = EmotionAnalyzer(detector, ScriptedClassifier(["happy"]), config).analyze_video(
+        sample_video
+    )
     assert result.skipped_small_faces == result.analyzed_frames
     assert (result.detections["w"] >= 24).all()
     assert any("smaller than 24px" in w for w in result.warnings)
@@ -99,9 +103,9 @@ def test_small_faces_are_skipped(sample_video: Path) -> None:
 def test_long_video_is_capped_with_warning(tmp_path: Path) -> None:
     path = make_video(tmp_path / "long.mp4", frames=50, fps=10)  # 5 s
     config = AnalysisConfig(sample_fps=1, max_seconds=2)
-    result = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["happy"]), config).analyze_video(
-        path, tmp_path / "out.mp4"
-    )
+    result = EmotionAnalyzer(
+        BrightBlobDetector(), ScriptedClassifier(["happy"]), config
+    ).analyze_video(path, tmp_path / "out.mp4")
     assert result.truncated
     assert result.analyzed_frames == 2
     assert result.duration == pytest.approx(2.0)
@@ -131,7 +135,9 @@ def test_invalid_input_raises_media_error(tmp_path: Path, name: str, content: by
         analyzer.analyze_file(path)
 
 
-def test_analyze_bytes_video_keeps_nothing_on_disk(sample_video: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_analyze_bytes_video_keeps_nothing_on_disk(
+    sample_video: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     import tempfile
 
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))

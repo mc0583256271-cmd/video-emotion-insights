@@ -9,7 +9,9 @@ import numpy as np
 import pytest
 
 
-def make_video(path: Path, frames: int = 30, fps: float = 10.0, size: tuple[int, int] = (160, 120)) -> Path:
+def make_video(
+    path: Path, frames: int = 30, fps: float = 10.0, size: tuple[int, int] = (160, 120)
+) -> Path:
     """Write a synthetic video with a moving bright square (OpenCV mp4v)."""
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"mp4v"), fps, size)
     width, height = size

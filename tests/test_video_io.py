@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +14,13 @@ from emotion_insights.video_io import MediaError
 
 @pytest.mark.parametrize(
     ("name", "kind"),
-    [("a.jpg", "image"), ("b.JPEG", "image"), ("c.png", "image"), ("d.mp4", "video"), ("e.MOV", "video")],
+    [
+        ("a.jpg", "image"),
+        ("b.JPEG", "image"),
+        ("c.png", "image"),
+        ("d.mp4", "video"),
+        ("e.MOV", "video"),
+    ],
 )
 def test_media_kind_supported(name: str, kind: str) -> None:
     assert video_io.media_kind(name) == kind
@@ -34,7 +41,7 @@ def test_sample_indices_non_integer_step() -> None:
     indices = video_io.sample_frame_indices(frame_count=60, video_fps=29.97, sample_fps=2)
     assert len(indices) == 4
     assert indices[0] == 0
-    assert all(b > a for a, b in zip(indices, indices[1:], strict=False))
+    assert all(b > a for a, b in itertools.pairwise(indices))
 
 
 def test_sample_indices_rate_above_video_rate_returns_all_frames() -> None:
@@ -42,7 +49,9 @@ def test_sample_indices_rate_above_video_rate_returns_all_frames() -> None:
 
 
 def test_sample_indices_respects_max_seconds() -> None:
-    indices = video_io.sample_frame_indices(frame_count=1000, video_fps=10, sample_fps=1, max_seconds=5)
+    indices = video_io.sample_frame_indices(
+        frame_count=1000, video_fps=10, sample_fps=1, max_seconds=5
+    )
     assert indices == [0, 10, 20, 30, 40]
 
 
@@ -70,7 +79,9 @@ def test_iter_video_frames_marks_sampled_frames(sample_video: Path) -> None:
 
 
 def test_iter_video_frames_caps_duration_and_resizes(sample_video: Path) -> None:
-    frames = list(video_io.iter_video_frames(sample_video, sample_fps=2, max_seconds=1, max_side=80))
+    frames = list(
+        video_io.iter_video_frames(sample_video, sample_fps=2, max_seconds=1, max_side=80)
+    )
     assert [f.index for f in frames if f.analyze] == [0, 5]
     assert len(frames) == 10  # every frame of the first second is yielded
     assert max(frames[0].image.shape[:2]) == 80

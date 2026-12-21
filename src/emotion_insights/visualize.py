@@ -83,7 +83,10 @@ def timeline_figure(df: pd.DataFrame, face_id: int) -> go.Figure:
     """Line chart of every emotion's probability over time for one face."""
     face = df[df["face_id"] == face_id].sort_values("timestamp")
     long = face.melt(
-        id_vars=["timestamp"], value_vars=probability_columns(df), var_name="emotion", value_name="p"
+        id_vars=["timestamp"],
+        value_vars=probability_columns(df),
+        var_name="emotion",
+        value_name="p",
     )
     long["emotion"] = long["emotion"].str.removeprefix(PROB_PREFIX)
     fig = px.line(
@@ -96,7 +99,9 @@ def timeline_figure(df: pd.DataFrame, face_id: int) -> go.Figure:
         labels={"timestamp": "Time (s)", "p": "Probability", "emotion": "Emotion"},
     )
     fig.update_layout(
-        yaxis_range=[0, 1], height=340, margin={"l": 10, "r": 10, "t": 30, "b": 10},
+        yaxis_range=[0, 1],
+        height=340,
+        margin={"l": 10, "r": 10, "t": 30, "b": 10},
         title=f"Face #{face_id}: emotion probability over time",
     )
     return fig
@@ -116,7 +121,10 @@ def distribution_figure(distribution: pd.Series) -> go.Figure:
         )
     )
     fig.update_layout(
-        height=300, margin={"l": 10, "r": 30, "t": 30, "b": 10},
-        xaxis_title="Share of detections (%)", xaxis_range=[0, 110], title="Overall emotion mix",
+        height=300,
+        margin={"l": 10, "r": 30, "t": 30, "b": 10},
+        xaxis_title="Share of detections (%)",
+        xaxis_range=[0, 110],
+        title="Overall emotion mix",
     )
     return fig

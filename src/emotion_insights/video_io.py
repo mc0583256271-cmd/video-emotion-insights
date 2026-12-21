@@ -153,12 +153,12 @@ def sample_frame_indices(
         raise ValueError("sample_fps must be positive")
     limit = frame_count
     if max_seconds is not None:
-        limit = min(frame_count, max(1, int(round(max_seconds * video_fps))))
+        limit = min(frame_count, max(1, round(max_seconds * video_fps)))
     step = max(video_fps / sample_fps, 1.0)
     indices: list[int] = []
     position = 0.0
     while round(position) < limit:
-        index = int(round(position))
+        index = round(position)
         if not indices or index != indices[-1]:
             indices.append(index)
         position += step
@@ -169,7 +169,7 @@ def frame_limit(info: VideoInfo, max_seconds: float | None) -> int:
     """Number of frames to read when the analyzed duration is capped at ``max_seconds``."""
     if max_seconds is None:
         return info.frame_count
-    return min(info.frame_count, max(1, int(round(max_seconds * info.fps))))
+    return min(info.frame_count, max(1, round(max_seconds * info.fps)))
 
 
 def iter_video_frames(
