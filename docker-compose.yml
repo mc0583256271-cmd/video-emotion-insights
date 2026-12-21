@@ -1,0 +1,16 @@
+services:
+  app:
+    image: ghcr.io/mc0583256271-cmd/video-emotion-insights:latest
+    build:
+      context: .
+      args:
+        PRELOAD_MODEL: "false"
+    ports:
+      - "8501:8501"
+    volumes:
+      # The Hugging Face model (~340 MB) is downloaded on first use and kept here between runs.
+      - model-cache:/home/app/.cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  model-cache:
