@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Streamlit secrets (never commit)
+.streamlit/secrets.toml
+
+# Temp / output files
+output/
+outputs/
+tmp/
+*.tmp
+*_annotated.mp4
+*.log
+
+# Model caches
+.cache/
+hf_cache/
+model_cache/
+*.safetensors
+*.bin
+*.onnx
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

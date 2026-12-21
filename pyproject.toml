@@ -1,0 +1,48 @@
+[project]
+name = "video-emotion-insights"
+version = "1.0.0"
+description = "Detect faces in images and videos, classify facial expressions, and turn them into insights."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11,<3.13"
+
+# Runtime dependencies are pinned in requirements.txt (CPU-only torch needs an extra index).
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["N802"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+files = ["src"]
+# Third-party packages without type information.
+[[tool.mypy.overrides]]
+module = ["mediapipe", "mediapipe.*", "plotly", "plotly.*", "transformers", "transformers.*", "imageio_ffmpeg"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-m 'not slow' --strict-markers"
+markers = [
+    "slow: loads the real Hugging Face model (downloads ~340 MB); excluded from the default run",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["src/emotion_insights"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]

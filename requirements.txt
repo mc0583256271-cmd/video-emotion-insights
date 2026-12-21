@@ -1,0 +1,15 @@
+# CPU-only PyTorch wheels (no CUDA, much smaller). On macOS, use plain `torch==2.16.0`.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+
+transformers==5.27.1
+huggingface-hub==2.8.0
+safetensors==0.8.0
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
+pillow==12.3.0
+imageio-ffmpeg==0.8.2
+pandas==3.0.6
+plotly==7.2.0
+streamlit==1.60.0
