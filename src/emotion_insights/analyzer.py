@@ -192,7 +192,8 @@ class EmotionAnalyzer:
     ) -> list[Annotation]:
         """Detect, filter, track and classify the faces of one frame; record rows in ``state``."""
         boxes: list[Box] = []
-        for box in self.detector.detect(image):
+        # Left-to-right order, so new faces get IDs in reading order (existing tracks keep theirs).
+        for box in sorted(self.detector.detect(image), key=lambda b: (b.x, b.y)):
             if min(box.w, box.h) < self.config.min_face_size:
                 state.skipped_small += 1
             else:

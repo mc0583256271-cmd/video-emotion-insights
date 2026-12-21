@@ -166,3 +166,16 @@ def test_analyze_bytes_rejects_unsupported_type() -> None:
     analyzer = EmotionAnalyzer(BrightBlobDetector(), ScriptedClassifier(["fear"]))
     with pytest.raises(MediaError):
         analyzer.analyze_bytes(b"%PDF", "doc.pdf")
+
+
+def test_new_faces_get_ids_left_to_right() -> None:
+    class RightToLeftDetector:
+        def detect(self, frame: np.ndarray) -> list[Box]:
+            return [Box(100, 10, 30, 30), Box(10, 10, 30, 30), Box(55, 10, 30, 30)]
+
+    image = np.zeros((60, 160, 3), dtype=np.uint8)
+    result = EmotionAnalyzer(RightToLeftDetector(), ScriptedClassifier(["happy"])).analyze_image(
+        image
+    )
+    df = result.detections.sort_values("x")
+    assert df["face_id"].tolist() == [1, 2, 3]
