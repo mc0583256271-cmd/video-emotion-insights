@@ -48,7 +48,7 @@ def emotion_color(label: str) -> str:
 
 
 def draw_annotations(frame: Frame, annotations: list[Annotation]) -> Frame:
-    """Return a copy of ``frame`` with a box and ``#id emotion xx%`` label per face."""
+    """Return a copy of ``frame`` with a box and an ``ID<n> emotion xx%`` label per face."""
     canvas = frame.copy()
     height = canvas.shape[0]
     scale = max(0.4, min(1.0, height / 720))
@@ -57,7 +57,7 @@ def draw_annotations(frame: Frame, annotations: list[Annotation]) -> Frame:
         color = hex_to_bgr(emotion_color(ann.label))
         x, y, w, h = ann.box.x, ann.box.y, ann.box.w, ann.box.h
         cv2.rectangle(canvas, (x, y), (x + w, y + h), color, thickness + 1)
-        text = f"#{ann.face_id} {ann.label} {ann.confidence:.0%}"
+        text = f"ID{ann.face_id} {ann.label} {ann.confidence:.0%}"  # Hershey fonts lack a clean "#"
         (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.6 * scale, thickness)
         top = y - th - baseline - 4 if y - th - baseline - 4 > 0 else y + h
         cv2.rectangle(canvas, (x, top), (x + tw + 6, top + th + baseline + 4), color, -1)
