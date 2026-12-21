@@ -2,6 +2,9 @@
 maxUploadSize = 100
 headless = true
 
+[client]
+toolbarMode = "viewer"
+
 [browser]
 gatherUsageStats = false
 
