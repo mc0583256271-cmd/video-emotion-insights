@@ -13,3 +13,5 @@ imageio-ffmpeg==0.8.2
 pandas==3.0.6
 plotly==7.2.0
 streamlit==1.60.0
+# Streamlit 1.60's gzip middleware breaks image responses (HTTP 500) with Starlette 1.x.
+starlette==0.52.1
