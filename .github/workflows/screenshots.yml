@@ -1,0 +1,43 @@
+name: Screenshots
+
+# Manually regenerate docs/ screenshots by running the real app (with the real model) in a browser.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+          pip install -r requirements.txt playwright==1.66.1
+          python -m playwright install --with-deps chromium
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-vit-face-expression-v1
+      - name: Start the app
+        run: |
+          nohup streamlit run app.py --server.port 8501 --server.headless true > streamlit.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8501/_stcore/health && break; sleep 2; done
+      - name: Capture screenshots
+        run: python scripts/capture_screenshots.py http://localhost:8501 docs
+      - name: Streamlit log
+        if: always()
+        run: cat streamlit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: docs/*.png
