@@ -23,6 +23,10 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     && find /opt/venv -type d -name "__pycache__" -prune -exec rm -rf {} + \
     && find /opt/venv -type d -name "tests" -path "*site-packages/*/tests" -prune -exec rm -rf {} +
 
+# MediaPipe pulls in JAX (+ SciPy) for features this app does not use; face detection works without
+# them, and removing them saves ~400 MB (verified by the Docker smoke test in CI).
+RUN pip uninstall -y jax jaxlib scipy
+
 # ---------- Stage 2: slim runtime image ----------
 FROM python:3.11-slim AS runtime
 
