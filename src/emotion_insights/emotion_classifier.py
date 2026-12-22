@@ -13,6 +13,8 @@ from numpy.typing import NDArray
 from emotion_insights.video_io import Frame
 
 DEFAULT_MODEL_ID = "trpakov/vit-face-expression"
+# Exact Hub commit of DEFAULT_MODEL_ID: a change on the Hub cannot silently change what is loaded.
+DEFAULT_MODEL_REVISION = "ef0bc6fc34241b6587e7e009e7711357be28c024"
 EMOTIONS: tuple[str, ...] = ("angry", "disgust", "fear", "happy", "neutral", "sad", "surprise")
 
 
@@ -73,13 +75,30 @@ class HFEmotionClassifier:
 
     @classmethod
     def from_pretrained(
-        cls, model_id: str = DEFAULT_MODEL_ID, batch_size: int = 16, cache_dir: str | None = None
+        cls,
+        model_id: str = DEFAULT_MODEL_ID,
+        batch_size: int = 16,
+        cache_dir: str | None = None,
+        revision: str | None = None,
     ) -> HFEmotionClassifier:
-        """Load ``model_id`` from the Hugging Face Hub (cached locally after the first download)."""
+        """Load ``model_id`` from the Hugging Face Hub (cached locally after the first download).
+
+        The default model is pinned to ``DEFAULT_MODEL_REVISION``; other models must be given an
+        explicit ``revision`` (a commit hash). Only ``safetensors`` weights are accepted, never
+        pickle-based ``.bin`` files.
+        """
         from transformers import AutoImageProcessor, AutoModelForImageClassification
 
-        processor = AutoImageProcessor.from_pretrained(model_id, cache_dir=cache_dir)
-        model = AutoModelForImageClassification.from_pretrained(model_id, cache_dir=cache_dir)
+        if revision is None:
+            if model_id != DEFAULT_MODEL_ID:
+                raise ValueError(f"Pass an explicit revision (commit hash) for model {model_id!r}.")
+            revision = DEFAULT_MODEL_REVISION
+        processor = AutoImageProcessor.from_pretrained(
+            model_id, revision=revision, cache_dir=cache_dir
+        )
+        model = AutoModelForImageClassification.from_pretrained(
+            model_id, revision=revision, cache_dir=cache_dir, use_safetensors=True
+        )
         return cls(model, processor, batch_size=batch_size)
 
     def predict(self, crops: Sequence[Frame]) -> list[EmotionPrediction]:
