@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import logging
+import warnings
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +13,7 @@ from typing import Any, Literal
 import cv2
 import numpy as np
 from numpy.typing import NDArray
+from PIL import Image, UnidentifiedImageError
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +22,17 @@ MediaKind = Literal["image", "video"]
 
 IMAGE_EXTENSIONS: frozenset[str] = frozenset({".jpg", ".jpeg", ".png"})
 VIDEO_EXTENSIONS: frozenset[str] = frozenset({".mp4", ".mov"})
+
+# Upload limits (defence against oversized files and decompression bombs).
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024  # same as server.maxUploadSize in .streamlit/config.toml
+MAX_IMAGE_PIXELS = 40_000_000  # ~7700x5200; checked from the header, before decoding
+MAX_VIDEO_SECONDS = 600.0  # longer videos are rejected (analysis is capped at 60 s anyway)
+MAX_VIDEO_FRAMES = 36_000
+MAX_VIDEO_PIXELS = 3840 * 2160  # 4K
+ALLOWED_IMAGE_FORMATS = frozenset({"JPEG", "PNG"})
+
+# Pillow raises DecompressionBombError above 2x this value (and warns above 1x).
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 
 class MediaError(ValueError):
@@ -65,12 +79,60 @@ def media_kind(filename: str) -> MediaKind:
     raise MediaError(f"Unsupported file type '{suffix or filename}'. Supported: {supported}.")
 
 
-def decode_image(data: bytes) -> Frame:
-    """Decode encoded image bytes (JPEG/PNG) into a BGR array.
+def validate_upload(data: bytes, filename: str) -> MediaKind:
+    """Check an uploaded file before it is processed and return its media kind.
+
+    Checks the extension, that the file is not empty or larger than ``MAX_UPLOAD_BYTES`` and, for
+    images, the real format and pixel count read from the file header. Video content is checked
+    when the video is opened (:func:`probe_video`, :func:`check_video_limits`).
 
     Raises:
-        MediaError: if the bytes are not a valid image.
+        MediaError: if the file is rejected.
     """
+    kind = media_kind(filename)
+    if not data:
+        raise MediaError("The file is empty.")
+    if len(data) > MAX_UPLOAD_BYTES:
+        limit_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+        raise MediaError(f"The file is larger than the {limit_mb} MB limit.")
+    if kind == "image":
+        check_image_header(data)
+    return kind
+
+
+def check_image_header(data: bytes) -> tuple[int, int]:
+    """Read only the image header and enforce format and size limits; returns ``(w, h)``.
+
+    Raises:
+        MediaError: if the bytes are not a JPEG/PNG image or the image has too many pixels.
+    """
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data)) as image:  # lazy: decodes the header only
+                image_format, (width, height) = image.format, image.size
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
+        raise MediaError("The image has too many pixels.") from error
+    except (UnidentifiedImageError, OSError, ValueError) as error:
+        raise MediaError("Could not decode the image: not a valid JPEG or PNG file.") from error
+    if image_format not in ALLOWED_IMAGE_FORMATS:
+        raise MediaError(f"Unsupported image format {image_format}; use JPEG or PNG.")
+    if width * height > MAX_IMAGE_PIXELS:
+        raise MediaError(
+            f"The image is {width}x{height} pixels; the limit is {MAX_IMAGE_PIXELS:,} pixels."
+        )
+    return width, height
+
+
+def decode_image(data: bytes) -> Frame:
+    """Decode encoded image bytes (JPEG/PNG) into a BGR array, after checking the header.
+
+    Raises:
+        MediaError: if the bytes are not a valid image or exceed the pixel limit.
+    """
+    if not data:
+        raise MediaError("Could not decode the image: the file is empty or corrupted.")
+    check_image_header(data)
     buffer = np.frombuffer(data, dtype=np.uint8)
     image = cv2.imdecode(buffer, cv2.IMREAD_COLOR) if buffer.size else None
     if image is None:
@@ -116,10 +178,10 @@ def probe_video(path: str | Path) -> VideoInfo:
         frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
         width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
         height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        ok, _ = capture.read()  # content check: the first frame must decode
+        if not ok:
+            raise MediaError("The video contains no readable frames.")
         if frame_count <= 0:
-            ok, _ = capture.read()
-            if not ok:
-                raise MediaError("The video contains no readable frames.")
             frame_count = _count_frames(path)
     finally:
         capture.release()
@@ -127,6 +189,24 @@ def probe_video(path: str | Path) -> VideoInfo:
         logger.warning("Invalid FPS %.2f reported; assuming 25.", fps)
         fps = 25.0
     return VideoInfo(fps=fps, frame_count=frame_count, width=width, height=height)
+
+
+def check_video_limits(info: VideoInfo) -> None:
+    """Reject videos that are too long, have too many frames or too high a resolution.
+
+    Raises:
+        MediaError: if a limit is exceeded.
+    """
+    if info.duration > MAX_VIDEO_SECONDS:
+        raise MediaError(
+            f"The video is {info.duration:.0f} s long; the limit is {MAX_VIDEO_SECONDS:.0f} s."
+        )
+    if info.frame_count > MAX_VIDEO_FRAMES:
+        raise MediaError(
+            f"The video has {info.frame_count:,} frames; the limit is {MAX_VIDEO_FRAMES:,}."
+        )
+    if info.width * info.height > MAX_VIDEO_PIXELS:
+        raise MediaError(f"The video resolution {info.width}x{info.height} is above 4K.")
 
 
 def _count_frames(path: str | Path) -> int:
