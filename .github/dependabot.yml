@@ -8,19 +8,6 @@ updates:
     groups:
       python-dependencies:
         patterns: ["*"]
-    ignore:
-      # Major upgrades that break this project; do them by hand, together, with CI:
-      # - MediaPipe 1.x removes the `mp.solutions` API used by face_detector.py.
-      # - MediaPipe 0.10.21 requires numpy < 2 and is tested with OpenCV 4.
-      # - Starlette 1.x breaks image serving in Streamlit 1.60 (see requirements.txt).
-      - dependency-name: mediapipe
-        update-types: ["version-update:semver-major"]
-      - dependency-name: numpy
-        update-types: ["version-update:semver-major"]
-      - dependency-name: opencv-contrib-python
-        update-types: ["version-update:semver-major"]
-      - dependency-name: starlette
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /

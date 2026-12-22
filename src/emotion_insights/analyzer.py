@@ -17,9 +17,12 @@ from emotion_insights.emotion_classifier import EmotionClassifier
 from emotion_insights.face_detector import Box, FaceDetector, crop_face
 from emotion_insights.tracker import IoUTracker
 from emotion_insights.video_io import (
+    VIDEO_EXTENSIONS,
     Frame,
+    MediaError,
     MediaKind,
     VideoWriter,
+    check_video_limits,
     decode_image,
     encode_image,
     frame_limit,
@@ -28,6 +31,7 @@ from emotion_insights.video_io import (
     probe_video,
     read_image,
     resize_max_side,
+    validate_upload,
 )
 from emotion_insights.visualize import PROB_PREFIX, Annotation, draw_annotations
 
@@ -110,15 +114,21 @@ class EmotionAnalyzer:
         annotated output is returned in memory as ``annotated_bytes`` (MP4 for videos, PNG for
         images).
         """
-        if media_kind(filename) == "image":
+        kind = validate_upload(data, filename)
+        if kind == "image":
             result = self.analyze_image(decode_image(data))
-            assert result.annotated_image is not None
+            if result.annotated_image is None:  # pragma: no cover - analyze_image always sets it
+                raise RuntimeError("analyze_image did not produce an annotated image")
             result.annotated_bytes, result.annotated_mime = (
                 encode_image(result.annotated_image),
                 "image/png",
             )
             return result
+        # The upload's name is never used in a path: only its validated extension is kept, on a
+        # fixed file name inside a private (0700) temporary directory that is always removed.
         suffix = Path(filename).suffix.lower()
+        if suffix not in VIDEO_EXTENSIONS:  # pragma: no cover - guaranteed by validate_upload
+            raise MediaError(f"Unsupported video extension {suffix!r}")
         with tempfile.TemporaryDirectory(prefix="emotion-insights-") as workdir:
             source = Path(workdir) / f"input{suffix}"
             source.write_bytes(data)
@@ -151,6 +161,7 @@ class EmotionAnalyzer:
         start = time.perf_counter()
         cfg = self.config
         info = probe_video(path)
+        check_video_limits(info)
         truncated = info.duration > cfg.max_seconds + 1e-6
         state = _RunState(IoUTracker())
         writer: VideoWriter | None = None

@@ -5,13 +5,11 @@ torch==2.16.0+cpu
 transformers==5.27.1
 huggingface-hub==2.8.0
 safetensors==0.8.0
-mediapipe==0.10.21
-opencv-contrib-python==4.11.0.86
-numpy==1.26.4
-pillow==12.3.0
+mediapipe==1.5.0
+opencv-contrib-python==5.1.0.95
+numpy==2.4.6
+pillow==13.0.0
 imageio-ffmpeg==0.8.2
-pandas==3.0.6
+pandas==3.1.2
 plotly==7.2.0
-streamlit==1.60.0
-# Streamlit 1.60's gzip middleware breaks image responses (HTTP 500) with Starlette 1.x.
-starlette==0.52.1
+streamlit==1.69.0

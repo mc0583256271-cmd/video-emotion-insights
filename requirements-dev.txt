@@ -3,5 +3,7 @@ pytest==9.2.0
 pytest-cov==7.1.0
 ruff==0.17.8
 mypy==2.5.0
-pandas-stubs==3.1.0.261029
+pandas-stubs==3.1.2.261202
 pre-commit==4.7.0
+bandit[toml,sarif]==1.9.4
+pip-audit==2.10.1

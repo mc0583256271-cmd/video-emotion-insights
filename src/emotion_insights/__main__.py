@@ -22,6 +22,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("file", type=Path, help="image (.jpg/.png) or video (.mp4/.mov)")
     parser.add_argument("--fps", type=float, default=2.0, help="frames analyzed per second")
     parser.add_argument("--model", default=DEFAULT_MODEL_ID, help="Hugging Face model id")
+    parser.add_argument(
+        "--revision", help="model commit hash (required for models other than the default)"
+    )
     parser.add_argument("--output-dir", type=Path, help="write annotated video and CSV here")
     return parser.parse_args(argv)
 
@@ -31,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     args = parse_args(argv)
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
-    classifier = HFEmotionClassifier.from_pretrained(args.model)
+    classifier = HFEmotionClassifier.from_pretrained(args.model, revision=args.revision)
     try:
         with MediaPipeFaceDetector() as detector:
             analyzer = EmotionAnalyzer(detector, classifier, AnalysisConfig(sample_fps=args.fps))

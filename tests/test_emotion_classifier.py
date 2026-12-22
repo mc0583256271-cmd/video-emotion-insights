@@ -13,6 +13,7 @@ import pytest
 
 from emotion_insights.emotion_classifier import (
     DEFAULT_MODEL_ID,
+    DEFAULT_MODEL_REVISION,
     EMOTIONS,
     HFEmotionClassifier,
     probabilities_to_predictions,
@@ -95,3 +96,13 @@ def test_real_model_classifies_a_face() -> None:
     assert len(preds) == len(boxes)
     assert all(0.0 < p.confidence <= 1.0 for p in preds)
     print({i: (p.label, round(p.confidence, 3)) for i, p in enumerate(preds)})
+
+
+def test_default_model_revision_is_a_pinned_commit() -> None:
+    assert len(DEFAULT_MODEL_REVISION) == 40
+    assert int(DEFAULT_MODEL_REVISION, 16) >= 0  # a full commit hash, not a branch name
+
+
+def test_other_model_requires_an_explicit_revision() -> None:
+    with pytest.raises(ValueError, match="revision"):
+        HFEmotionClassifier.from_pretrained("someone/other-model")
