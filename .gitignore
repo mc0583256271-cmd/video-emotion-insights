@@ -20,8 +20,14 @@ env/
 coverage.xml
 htmlcov/
 
-# Streamlit secrets (never commit)
+# Secrets (never commit)
 .streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+
+# Security scan reports
+*.sarif
 
 # Temp / output files
 output/

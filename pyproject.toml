@@ -29,6 +29,10 @@ files = ["src"]
 module = ["mediapipe", "mediapipe.*", "plotly", "plotly.*", "transformers", "transformers.*", "imageio_ffmpeg"]
 ignore_missing_imports = true
 
+[tool.bandit]
+# `bandit -r src -c pyproject.toml`: scan application code only; no rule is skipped.
+exclude_dirs = ["tests"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
