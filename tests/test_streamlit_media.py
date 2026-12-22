@@ -1,7 +1,8 @@
-"""Regression test: Streamlit must be able to serve images (st.image) with the pinned Starlette.
+"""Regression test: Streamlit's HTTP gzip layer must serve images (st.image) correctly.
 
 Streamlit 1.60's gzip middleware + Starlette 1.x sent image bodies without a response start,
-which made every st.image return HTTP 500. Starlette is pinned below 1.0 in requirements.txt.
+which made every st.image return HTTP 500. This drives the middleware the Streamlit server
+actually installs, with a /media/ request, so an incompatible Streamlit/Starlette pair fails here.
 """
 
 from __future__ import annotations
@@ -35,9 +36,11 @@ def test_gzip_middleware_serves_images(accept_encoding: bytes) -> None:
         "type": "http",
         "method": "GET",
         "path": "/media/x.png",
+        "root_path": "",
+        "query_string": b"",
         "headers": [(b"accept-encoding", accept_encoding)],
     }
-    app = middleware.MediaAwareGZipMiddleware(_image_app, minimum_size=500)
+    app = middleware.SelectiveGZipMiddleware(_image_app, minimum_size=500)
     asyncio.run(app(scope, receive, send))
     assert sent[0]["type"] == "http.response.start"
     assert sent[0]["status"] == 200

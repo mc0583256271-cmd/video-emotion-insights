@@ -20,7 +20,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - name: Install system libraries for OpenCV
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libegl1 libgles2 libportaudio2
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Cache Hugging Face model

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
 
 import cv2
@@ -64,35 +66,57 @@ def crop_face(frame: Frame, box: Box, margin: float = 0.2) -> Frame:
     return frame[padded.y : padded.y + padded.h, padded.x : padded.x + padded.w]
 
 
+MODEL_FILE = Path(__file__).parent / "models" / "blaze_face_full_range.tflite"
+# SHA-256 of the bundled model; checked on load so a swapped or corrupted file is rejected.
+MODEL_SHA256 = "3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b"
+
+
+def load_model_bytes(path: Path = MODEL_FILE, expected_sha256: str = MODEL_SHA256) -> bytes:
+    """Read the bundled BlazeFace model and verify its checksum.
+
+    Raises:
+        RuntimeError: if the file's SHA-256 does not match ``expected_sha256``.
+    """
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != expected_sha256:
+        raise RuntimeError(f"Face detector model checksum mismatch for {path.name}: {digest}")
+    return data
+
+
 class MediaPipeFaceDetector:
-    """Wrapper around MediaPipe Face Detection (BlazeFace, CPU-only, bundled weights).
+    """Wrapper around the MediaPipe Tasks face detector (BlazeFace full-range, CPU-only).
+
+    The model file ships with this package (``models/blaze_face_full_range.tflite``, Apache-2.0)
+    and is passed to MediaPipe as an in-memory buffer after its checksum is verified.
 
     Args:
         min_confidence: minimum detection score to keep a face.
-        model_selection: 0 = short-range model (faces within ~2 m), 1 = full-range (~5 m).
     """
 
-    def __init__(self, min_confidence: float = 0.5, model_selection: int = 1) -> None:
-        import mediapipe as mp
+    def __init__(self, min_confidence: float = 0.5) -> None:
+        from mediapipe.tasks.python import BaseOptions, vision
 
-        self._detector: Any = mp.solutions.face_detection.FaceDetection(
-            model_selection=model_selection, min_detection_confidence=min_confidence
+        options = vision.FaceDetectorOptions(
+            base_options=BaseOptions(model_asset_buffer=load_model_bytes()),
+            running_mode=vision.RunningMode.IMAGE,
+            min_detection_confidence=min_confidence,
         )
+        self._detector: Any = vision.FaceDetector.create_from_options(options)
 
     def detect(self, frame: Frame) -> list[Box]:
         """Detect faces in a BGR frame and return boxes in pixel coordinates."""
+        import mediapipe as mp
+
         height, width = frame.shape[:2]
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        result = self._detector.process(np.ascontiguousarray(rgb))
+        rgb = np.ascontiguousarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        result = self._detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
         boxes: list[Box] = []
-        for detection in result.detections or []:
-            rel = detection.location_data.relative_bounding_box
+        for detection in result.detections:
+            bbox = detection.bounding_box
+            score = float(detection.categories[0].score) if detection.categories else 0.0
             raw = Box(
-                int(rel.xmin * width),
-                int(rel.ymin * height),
-                int(rel.width * width),
-                int(rel.height * height),
-                float(detection.score[0]),
+                int(bbox.origin_x), int(bbox.origin_y), int(bbox.width), int(bbox.height), score
             )
             box = clip_box(raw, width, height)
             if box.area > 0:
