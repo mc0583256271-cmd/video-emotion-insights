@@ -33,9 +33,9 @@ FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5
 # Set to "true" to download the model weights into the image at build time.
 ARG PRELOAD_MODEL=false
 
-# Shared libraries needed by OpenCV / MediaPipe (EGL/GLES: MediaPipe Tasks; PortAudio: sounddevice).
+# Shared libraries needed by OpenCV / MediaPipe (EGL/GLES: MediaPipe Tasks).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libegl1 libgles2 libportaudio2 \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libegl1 libgles2 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m pip uninstall -y pip setuptools wheel \

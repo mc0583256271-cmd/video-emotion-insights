@@ -126,8 +126,8 @@ streamlit run app.py                                    # http://localhost:8501
 ```
 
 > On macOS, replace `torch==2.16.0+cpu` with `torch==2.16.0` in `requirements.txt`.
-> On Linux you may need `sudo apt-get install libgl1 libglib2.0-0 libegl1 libgles2 libportaudio2`
-> (OpenCV, MediaPipe Tasks and the `sounddevice` package that MediaPipe imports).
+> On Linux you may need `sudo apt-get install libgl1 libglib2.0-0 libegl1 libgles2`
+> (OpenCV and MediaPipe Tasks).
 
 Command line (prints the JSON summary; `--output-dir` also writes the annotated video and CSV):
 
