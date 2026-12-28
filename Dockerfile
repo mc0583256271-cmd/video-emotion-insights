@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # ---------- Stage 1: build a virtualenv with all Python dependencies ----------
 # Base image pinned by digest (Dependabot keeps it up to date).
-FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS builder
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -28,7 +28,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 # system Python (below) keeps their vulnerabilities out of the image.
 
 # ---------- Stage 2: slim runtime image ----------
-FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS runtime
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS runtime
 
 # Set to "true" to download the model weights into the image at build time.
 ARG PRELOAD_MODEL=false
